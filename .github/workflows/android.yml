@@ -65,3 +65,37 @@ jobs:
           files: out/VendeursCasa-*.apk
           draft: false
           prerelease: false
+
+      - name: Check mail secrets
+        id: mail
+        if: always()
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASS: ${{ secrets.MAIL_PASSWORD }}
+        run: |
+          if [ -n "$MAIL_USER" ] && [ -n "$MAIL_PASS" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Secrets MAIL_USERNAME / MAIL_PASSWORD absents : email non envoyé."
+          fi
+
+      - name: Send result email
+        if: always() && steps.mail.outputs.ready == 'true'
+        continue-on-error: true
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          from: Vendeurs Casa <${{ secrets.MAIL_USERNAME }}>
+          to: othmanemiftah@gmail.com
+          subject: "Vendeurs Casa : build ${{ job.status == 'success' && 'réussi' || 'échoué' }} (v1.1.0)"
+          body: |
+            Résultat : ${{ job.status == 'success' && 'réussi' || 'échoué' }}
+            Tag : v1.1.0
+
+            APK : https://github.com/${{ github.repository }}/releases/download/v1.1.0/VendeursCasa-v1.1.0.apk
+            Release : https://github.com/${{ github.repository }}/releases/tag/v1.1.0
