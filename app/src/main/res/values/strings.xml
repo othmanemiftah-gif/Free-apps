@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vendeurs Casa</string>
+
+    <string name="home_intro">Trouvez les commerçants, grossistes et fournisseurs autour de vous à Casablanca. Appelez, écrivez sur WhatsApp ou envoyez un email en un clic.</string>
+    <string name="around_me">Autour de moi</string>
+    <string name="or_choose_area">Ou choisissez un quartier :</string>
+    <string name="radius_label">Rayon de recherche :</string>
+    <string name="category_label">Catégorie :</string>
+    <string name="search">Chercher les vendeurs</string>
+    <string name="add_vendor">Ajouter un vendeur à la main</string>
+    <string name="view_cache">Voir la dernière liste enregistrée</string>
+    <string name="no_cache">Aucune liste enregistrée pour le moment.</string>
+    <string name="cache_info">Dernière liste : %1$s (%2$d vendeurs)</string>
+
+    <string name="results_title">Résultats</string>
+    <string name="detail_title">Vendeur</string>
+    <string name="add_title">Ajouter un vendeur</string>
+    <string name="back">Retour</string>
+
+    <string name="loading">Recherche des vendeurs sur OpenStreetMap… Cela peut prendre 10 à 30 secondes.</string>
+    <string name="summary">%1$d vendeurs · %2$d km · %3$s</string>
+    <string name="summary_area">%1$d vendeurs · %2$d km autour de %3$s</string>
+    <string name="summary_gps">%1$d vendeurs · %2$d km autour de ma position</string>
+    <string name="from_cache">Données enregistrées le %1$s — pas de connexion nécessaire.</string>
+    <string name="live_data">Données OpenStreetMap à jour.</string>
+    <string name="empty_results">Aucun vendeur trouvé avec un numéro ou un email pour ce rayon et cette catégorie. Essayez un rayon plus grand, une autre catégorie, ou ajoutez un vendeur à la main.</string>
+    <string name="retry">Réessayer</string>
+    <string name="error_prefix">Problème : %1$s</string>
+    <string name="no_internet">Pas d\'internet. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="mine_badge">à moi</string>
+    <string name="no_phone">Pas de numéro</string>
+    <string name="no_email">Pas d\'email</string>
+    <string name="unknown_address">Adresse non précisée</string>
+    <string name="distance_unknown">Distance inconnue</string>
+
+    <string name="call">Appeler</string>
+    <string name="whatsapp">WhatsApp</string>
+    <string name="email">Email</string>
+    <string name="open_maps">Ouvrir dans Maps</string>
+    <string name="ready_message">Message prêt</string>
+    <string name="no_app">Aucune application trouvée pour cette action.</string>
+    <string name="deleted">Vendeur supprimé.</string>
+    <string name="delete_mine">Supprimer ce vendeur</string>
+
+    <string name="detail_address">Adresse</string>
+    <string name="detail_phone">Téléphone</string>
+    <string name="detail_email">Email</string>
+    <string name="detail_website">Site web</string>
+    <string name="detail_note">Note</string>
+    <string name="detail_category">Catégorie</string>
+
+    <string name="form_name">Nom du vendeur *</string>
+    <string name="form_phone">Numéro de téléphone</string>
+    <string name="form_email">Email</string>
+    <string name="form_area">Quartier</string>
+    <string name="form_note">Note (produits, adresse, horaires…)</string>
+    <string name="save">Enregistrer</string>
+    <string name="required_name">Écrivez le nom du vendeur.</string>
+    <string name="required_contact">Ajoutez un numéro de téléphone ou un email.</string>
+    <string name="saved">Vendeur ajouté à votre liste.</string>
+
+    <string name="wa_generic">Bonjour, je vous contacte au sujet de vos produits. Merci de me donner vos prix et vos disponibilités.</string>
+    <string name="email_subject">Demande de prix et collaboration</string>
+    <string name="email_body">Bonjour,\n\nJe suis Miftah, vendeur à Casablanca. Je vous contacte au sujet de vos produits.\n\nPouvez-vous me communiquer vos prix, vos quantités disponibles et vos conditions de livraison ? Je cherche aussi à collaborer pour la vente de vos produits dans mon quartier.\n\nMerci beaucoup.\nMiftah</string>
+    <string name="ready_message_text">Bonjour,\n\nJe m\'appelle Miftah, je suis vendeur à Casablanca (Hay El Baraka). Je vous contacte pour vos produits : herbes, épices, poisson et alimentation.\n\nسيدي/سيدتي، السلام عليكم. أنا مفتاح، بائع في الدار البيضاء (حي البركة). بغيت نعرف الثمن ديال المنتوجات ديالكم، الكمية المتوفرة، وطريقة التوصيل. وكنقترح عليكم نتعاونو ف البيع ف الحي ديالي.\n\nPouvez-vous me donner vos prix et vos disponibilités ? Je propose aussi une collaboration pour vendre vos produits dans mon quartier.\n\nMerci beaucoup.\nMiftah</string>
+    <string name="maps_chooser">Ouvrir la position dans</string>
+</resources>
