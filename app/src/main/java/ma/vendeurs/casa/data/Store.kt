@@ -36,10 +36,35 @@ class Store(context: Context) {
         prefs.edit().putString(KEY_MINE, Vendor.listToJson(list)).apply()
     }
 
+    /** Adresses email ajoutées à la main, par identifiant de vendeur. */
+    fun vendorEmails(): Map<String, String> {
+        val raw = prefs.getString(KEY_EMAILS, null) ?: return emptyMap()
+        return try {
+            val json = org.json.JSONObject(raw)
+            val out = HashMap<String, String>()
+            val keys = json.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                out[key] = json.optString(key)
+            }
+            out
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun saveVendorEmail(vendorId: String, email: String) {
+        val json = org.json.JSONObject()
+        vendorEmails().forEach { (key, value) -> json.put(key, value) }
+        json.put(vendorId, email)
+        prefs.edit().putString(KEY_EMAILS, json.toString()).apply()
+    }
+
     private companion object {
         const val KEY_CACHE = "cache_vendors"
         const val KEY_CACHE_TIME = "cache_time"
         const val KEY_CACHE_LABEL = "cache_label"
         const val KEY_MINE = "my_vendors"
+        const val KEY_EMAILS = "vendor_emails"
     }
 }

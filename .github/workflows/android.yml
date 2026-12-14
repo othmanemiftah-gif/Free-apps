@@ -39,7 +39,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME}"
           case "$VERSION" in
             v*) ;; 
-            *) VERSION="v1.0.0" ;;
+            *) VERSION="v1.1.0" ;;
           esac
           cp app/build/outputs/apk/debug/app-debug.apk "out/VendeursCasa-$VERSION.apk"
 
@@ -53,14 +53,15 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          name: Vendeurs Casa 1.0.0
-          tag_name: v1.0.0
+          name: Vendeurs Casa 1.1.0
+          tag_name: v1.1.0
           body: |
             APK debug de Vendeurs Casa.
 
             - Trouve les vendeurs autour de vous à Casablanca (OpenStreetMap / Overpass).
             - Appel, WhatsApp et email en un clic.
             - Ajout manuel de vendeurs et cache hors ligne.
+            - Nouvel écran Email : message prérempli (français ou darija), envoi via Gmail, copie et WhatsApp.
           files: out/VendeursCasa-*.apk
           draft: false
           prerelease: false

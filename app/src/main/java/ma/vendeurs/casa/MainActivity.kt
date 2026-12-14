@@ -2,6 +2,8 @@ package ma.vendeurs.casa
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -40,7 +42,7 @@ import ma.vendeurs.casa.ui.VendorAdapter
 
 class MainActivity : AppCompatActivity() {
 
-    private enum class Screen { HOME, RESULTS, DETAIL, ADD }
+    private enum class Screen { HOME, RESULTS, DETAIL, EMAIL, ADD }
 
     private lateinit var store: Store
     private lateinit var toolbar: MaterialToolbar
@@ -48,6 +50,9 @@ class MainActivity : AppCompatActivity() {
 
     private var currentScreen = Screen.HOME
     private var addOpenedFromResults = false
+    private var emailVendor: Vendor? = null
+    private var emailOpenedFromDetail = false
+    private var emailTemplateDarija = false
 
     // Choix de recherche
     private var currentArea: Area = Areas.default
@@ -65,6 +70,7 @@ class MainActivity : AppCompatActivity() {
     private var searchToken = 0
 
     private var resultsAdapter: VendorAdapter? = null
+    private var shownVendors: List<Vendor> = emptyList()
 
     // Vues de l'écran résultats (null quand l'écran n'est pas affiché)
     private var resultsSummary: TextView? = null
@@ -121,6 +127,10 @@ class MainActivity : AppCompatActivity() {
                 showResults()
             } else {
                 showHome()
+            }
+            Screen.EMAIL -> {
+                val vendor = emailVendor
+                if (emailOpenedFromDetail && vendor != null) showDetail(vendor) else showResults()
             }
             Screen.ADD -> if (addOpenedFromResults) showResults() else showHome()
             Screen.HOME -> finish()
@@ -324,7 +334,7 @@ class MainActivity : AppCompatActivity() {
             onOpen = { showDetail(it) },
             onCall = { dial(it) },
             onWhatsapp = { openWhatsapp(it, getString(R.string.wa_generic)) },
-            onEmail = { openEmail(it) }
+            onEmail = { showEmail(it) }
         )
         resultsAdapter = adapter
         resultsList?.layoutManager = LinearLayoutManager(this)
@@ -341,6 +351,9 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<MaterialButton>(R.id.btnAddResults).setOnClickListener {
             addOpenedFromResults = true
             showAdd()
+        }
+        view.findViewById<MaterialButton>(R.id.btnEmailList).setOnClickListener {
+            chooseVendorForEmail()
         }
 
         renderResults()
@@ -370,10 +383,16 @@ class MainActivity : AppCompatActivity() {
 
         val mine = store.myVendors()
         val all = remoteVendors + mine.filterNot { m -> remoteVendors.any { it.id == m.id } }
+        val savedEmails = store.vendorEmails()
         val shown = all
             .filter { currentCategory == Categories.ALL || it.category == currentCategory }
+            .map { v ->
+                val saved = savedEmails[v.id]
+                if (!saved.isNullOrBlank()) v.copy(email = saved) else v
+            }
             .sortedBy { if (it.distanceMeters < 0) Int.MAX_VALUE else it.distanceMeters }
 
+        shownVendors = shown
         adapter.submit(shown)
 
         val count = shown.size
@@ -455,7 +474,7 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<MaterialButton>(R.id.btnMessage).setOnClickListener {
             openWhatsapp(vendor, getString(R.string.ready_message_text))
         }
-        view.findViewById<MaterialButton>(R.id.btnEmailDetail).setOnClickListener { openEmail(vendor) }
+        view.findViewById<MaterialButton>(R.id.btnEmailDetail).setOnClickListener { showEmail(vendor) }
         view.findViewById<MaterialButton>(R.id.btnMaps).setOnClickListener { openMaps(vendor) }
 
         val deleteButton = view.findViewById<MaterialButton>(R.id.btnDelete)
@@ -552,16 +571,120 @@ class MainActivity : AppCompatActivity() {
         safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }
 
-    private fun openEmail(vendor: Vendor) {
-        if (!vendor.hasEmail) {
-            toast(getString(R.string.no_email))
+    // ---------- Écran Email ----------
+
+    private fun chooseVendorForEmail() {
+        val withEmail = shownVendors.filter { it.hasEmail }
+        if (withEmail.isEmpty()) {
+            toast(getString(R.string.no_email_in_list))
             return
         }
-        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(vendor.email)))
-        intent.putExtra(Intent.EXTRA_EMAIL, arrayOf(vendor.email))
-        intent.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.email_subject))
-        intent.putExtra(Intent.EXTRA_TEXT, getString(R.string.email_body))
-        safeStart(intent)
+        val names = withEmail.map { it.name }.toTypedArray()
+        android.app.AlertDialog.Builder(this)
+            .setTitle(getString(R.string.choose_vendor_email))
+            .setItems(names) { _, index -> showEmail(withEmail[index]) }
+            .show()
+    }
+
+    private fun withSavedEmail(vendor: Vendor): Vendor {
+        val saved = store.vendorEmails()[vendor.id]
+        return if (!saved.isNullOrBlank()) vendor.copy(email = saved) else vendor
+    }
+
+    private fun showEmail(vendor: Vendor) {
+        val current = withSavedEmail(vendor)
+        emailVendor = current
+        emailOpenedFromDetail = currentScreen == Screen.DETAIL
+        emailTemplateDarija = false
+        showScreen(Screen.EMAIL, getString(R.string.email_title), true)
+        container.removeAllViews()
+        val view = layoutInflater.inflate(R.layout.screen_email, container, false)
+        container.addView(view)
+
+        val noEmailBox = view.findViewById<LinearLayout>(R.id.boxNoEmail)
+        val inputRecipient = view.findViewById<TextInputEditText>(R.id.inputRecipient)
+        val inputSubject = view.findViewById<TextInputEditText>(R.id.inputSubject)
+        val inputMessage = view.findViewById<TextInputEditText>(R.id.inputMessage)
+        val btnTemplate = view.findViewById<MaterialButton>(R.id.btnTemplate)
+
+        view.findViewById<TextView>(R.id.txtEmailVendor).text = current.name
+        inputRecipient.setText(current.email)
+        noEmailBox.visibility = if (current.hasEmail) View.GONE else View.VISIBLE
+
+        fun applyTemplate(darija: Boolean) {
+            inputSubject.setText(
+                getString(if (darija) R.string.email_subject_darija else R.string.email_subject_fr)
+            )
+            inputMessage.setText(
+                getString(if (darija) R.string.email_body_darija else R.string.email_body_fr)
+            )
+            btnTemplate.text = getString(
+                if (darija) R.string.template_to_french else R.string.template_to_darija
+            )
+        }
+        applyTemplate(emailTemplateDarija)
+
+        btnTemplate.setOnClickListener {
+            emailTemplateDarija = !emailTemplateDarija
+            applyTemplate(emailTemplateDarija)
+        }
+
+        view.findViewById<MaterialButton>(R.id.btnSaveEmail).setOnClickListener {
+            val newEmail = view.findViewById<TextInputEditText>(R.id.inputNewEmail)
+                .text?.toString()?.trim().orEmpty()
+            if (!newEmail.contains("@") || !newEmail.substringAfter("@").contains(".")) {
+                toast(getString(R.string.invalid_email))
+                return@setOnClickListener
+            }
+            store.saveVendorEmail(current.id, newEmail)
+            inputRecipient.setText(newEmail)
+            noEmailBox.visibility = View.GONE
+            emailVendor = current.copy(email = newEmail)
+            toast(getString(R.string.email_saved))
+        }
+
+        view.findViewById<MaterialButton>(R.id.btnSendGmail).setOnClickListener {
+            val recipient = inputRecipient.text?.toString()?.trim().orEmpty()
+            val subject = inputSubject.text?.toString().orEmpty()
+            val body = inputMessage.text?.toString().orEmpty()
+            if (!recipient.contains("@")) {
+                toast(getString(R.string.enter_email_first))
+                return@setOnClickListener
+            }
+            sendWithGmail(recipient, subject, body)
+        }
+
+        view.findViewById<MaterialButton>(R.id.btnCopy).setOnClickListener {
+            val subject = inputSubject.text?.toString().orEmpty()
+            val body = inputMessage.text?.toString().orEmpty()
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("Email", subject + "\n\n" + body))
+            toast(getString(R.string.copied))
+        }
+
+        view.findViewById<MaterialButton>(R.id.btnSendWhatsapp).setOnClickListener {
+            val body = inputMessage.text?.toString().orEmpty()
+            openWhatsapp(current, body)
+        }
+    }
+
+    private fun sendWithGmail(recipient: String, subject: String, body: String) {
+        val uri = Uri.parse(
+            "mailto:" + Uri.encode(recipient) +
+                "?subject=" + Uri.encode(subject) +
+                "&body=" + Uri.encode(body)
+        )
+        val mail = Intent(Intent.ACTION_SENDTO, uri).apply {
+            putExtra(Intent.EXTRA_EMAIL, arrayOf(recipient))
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            putExtra(Intent.EXTRA_TEXT, body)
+        }
+        val gmail = Intent(mail).setPackage("com.google.android.gm")
+        if (gmail.resolveActivity(packageManager) != null) {
+            safeStart(gmail)
+        } else {
+            safeStart(Intent.createChooser(mail, getString(R.string.choose_mail_app)))
+        }
     }
 
     private fun openMaps(vendor: Vendor) {

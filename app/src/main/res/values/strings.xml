@@ -65,4 +65,32 @@
     <string name="email_body">Bonjour,\n\nJe suis Miftah, vendeur à Casablanca. Je vous contacte au sujet de vos produits.\n\nPouvez-vous me communiquer vos prix, vos quantités disponibles et vos conditions de livraison ? Je cherche aussi à collaborer pour la vente de vos produits dans mon quartier.\n\nMerci beaucoup.\nMiftah</string>
     <string name="ready_message_text">Bonjour,\n\nJe m\'appelle Miftah, je suis vendeur à Casablanca (Hay El Baraka). Je vous contacte pour vos produits : herbes, épices, poisson et alimentation.\n\nسيدي/سيدتي، السلام عليكم. أنا مفتاح، بائع في الدار البيضاء (حي البركة). بغيت نعرف الثمن ديال المنتوجات ديالكم، الكمية المتوفرة، وطريقة التوصيل. وكنقترح عليكم نتعاونو ف البيع ف الحي ديالي.\n\nPouvez-vous me donner vos prix et vos disponibilités ? Je propose aussi une collaboration pour vendre vos produits dans mon quartier.\n\nMerci beaucoup.\nMiftah</string>
     <string name="maps_chooser">Ouvrir la position dans</string>
+
+    <string name="email_title">Email</string>
+    <string name="email_tab">Écrire un email</string>
+    <string name="no_email_known">Pas d\'email connu pour ce vendeur.</string>
+    <string name="no_email_help">Ajoutez l\'adresse à la main : elle sera enregistrée sur ce téléphone.</string>
+    <string name="add_email_hint">Adresse email du vendeur</string>
+    <string name="save_email">Enregistrer l\'adresse</string>
+    <string name="invalid_email">Cette adresse email ne semble pas correcte.</string>
+    <string name="email_saved">Adresse email enregistrée pour ce vendeur.</string>
+    <string name="enter_email_first">Ajoutez d\'abord l\'adresse email du vendeur.</string>
+    <string name="recipient">Destinataire</string>
+    <string name="subject">Sujet</string>
+    <string name="message">Message</string>
+    <string name="template_to_darija">Passer au modèle en darija</string>
+    <string name="template_to_french">Passer au modèle en français</string>
+    <string name="send_with_gmail">Envoyer avec Gmail</string>
+    <string name="copy_message">Copier le message</string>
+    <string name="send_whatsapp">Envoyer par WhatsApp</string>
+    <string name="copied">Sujet et message copiés.</string>
+    <string name="send_hint">L\'app de messagerie s\'ouvre avec le message déjà écrit. Relisez, puis appuyez sur Envoyer.</string>
+    <string name="choose_mail_app">Choisir l\'app de messagerie</string>
+    <string name="no_email_in_list">Aucun vendeur de cette liste n\'a d\'email connu. Ouvrez une fiche pour ajouter une adresse.</string>
+    <string name="choose_vendor_email">À quel vendeur écrire ?</string>
+
+    <string name="email_subject_fr">Prix et collaboration — vente dans mon quartier</string>
+    <string name="email_body_fr">Bonjour,\n\nJe m\'appelle Miftah, vendeur à Hay El Baraka, Casablanca. Je cherche des produits à vendre : herbes, épices, poisson et alimentation.\n\nPouvez-vous me donner vos prix et les quantités disponibles ? Je peux aussi vendre vos produits dans mon quartier en échange d\'une petite commission.\n\nMerci beaucoup et bonne journée.\nMiftah</string>
+    <string name="email_subject_darija">الأثمنة والتعاون — البيع في الحي ديالي</string>
+    <string name="email_body_darija">السلام عليكم،\n\nأنا مفتاح، بائع في حي البركة، الدار البيضاء. كنقلب على منتوجات نبيعها: العطرية، التوابل، الحوت والماكلة.\n\nواش تقدرو تعطيوني الأثمنة والكمية اللي كاينة؟ وكنقترح عليكم نبيع ليكم المنتوجات في الحي ديالي مقابل عمولة صغيرة.\n\nشكرا بزاف، الله يخليكم.\nمفتاح</string>
 </resources>

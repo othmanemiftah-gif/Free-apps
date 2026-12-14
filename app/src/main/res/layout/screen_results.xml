@@ -24,6 +24,15 @@
         android:padding="8dp"
         android:textAppearance="?attr/textAppearanceBodySmall" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnEmailList"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:text="@string/email_tab"
+        app:icon="@drawable/ic_mail" />
+
     <ProgressBar
         android:id="@+id/progressResults"
         android:layout_width="wrap_content"
