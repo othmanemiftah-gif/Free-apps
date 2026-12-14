@@ -35,7 +35,7 @@ object OverpassClient {
             appendLine("  nwr($around)[\"craft\"]$contact;")
             appendLine("  nwr($around)[\"office\"]$contact;")
             appendLine(");")
-            appendLine("out center tags;")
+            appendLine("out center;")
         }.trim()
     }
 
@@ -71,7 +71,13 @@ object OverpassClient {
             if (text.contains("\"error\"") && !text.contains("\"elements\"")) {
                 throw SearchException("Le service a renvoyé une erreur. Réessayez dans un instant.")
             }
-            return parse(text, lat, lon)
+            return try {
+                parse(text, lat, lon)
+            } catch (e: org.json.JSONException) {
+                throw SearchException("Le service a renvoyé une réponse illisible. Réessayez dans un instant.")
+            }
+        } catch (e: SearchException) {
+            throw e
         } catch (e: SocketTimeoutException) {
             throw SearchException("La connexion est trop lente. Vérifiez votre réseau et réessayez.")
         } catch (e: UnknownHostException) {
