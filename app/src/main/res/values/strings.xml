@@ -93,4 +93,51 @@
     <string name="email_body_fr">Bonjour,\n\nJe m\'appelle Miftah, vendeur à Hay El Baraka, Casablanca. Je cherche des produits à vendre : herbes, épices, poisson et alimentation.\n\nPouvez-vous me donner vos prix et les quantités disponibles ? Je peux aussi vendre vos produits dans mon quartier en échange d\'une petite commission.\n\nMerci beaucoup et bonne journée.\nMiftah</string>
     <string name="email_subject_darija">الأثمنة والتعاون — البيع في الحي ديالي</string>
     <string name="email_body_darija">السلام عليكم،\n\nأنا مفتاح، بائع في حي البركة، الدار البيضاء. كنقلب على منتوجات نبيعها: العطرية، التوابل، الحوت والماكلة.\n\nواش تقدرو تعطيوني الأثمنة والكمية اللي كاينة؟ وكنقترح عليكم نبيع ليكم المنتوجات في الحي ديالي مقابل عمولة صغيرة.\n\nشكرا بزاف، الله يخليكم.\nمفتاح</string>
+
+    <!-- Paramètres et accès du propriétaire -->
+    <string name="settings">Paramètres</string>
+    <string name="lock_app">Verrouiller</string>
+    <string name="settings_intro">Ces réglages restent sur ce téléphone.</string>
+    <string name="owner_name">Votre nom</string>
+    <string name="default_radius">Rayon de recherche par défaut</string>
+    <string name="security_section">Code d\'accès</string>
+    <string name="pin_new">Code PIN (4 chiffres) *</string>
+    <string name="pin_new_optional">Nouveau code PIN (4 chiffres) — vide = inchangé</string>
+    <string name="pin_confirm">Confirmez le code PIN</string>
+    <string name="pin_enter">Entrez votre code PIN</string>
+    <string name="pin_help">Le code PIN protège l\'application. Il n\'est pas envoyé sur internet. Si vous l\'oubliez, désinstallez puis réinstallez l\'application : les données seront perdues.</string>
+    <string name="pin_invalid">Le code PIN doit avoir 4 chiffres.</string>
+    <string name="pin_mismatch">Les deux codes PIN ne sont pas identiques.</string>
+    <string name="wrong_pin">Code PIN incorrect.</string>
+    <string name="setup_title">Votre application privée</string>
+    <string name="setup_intro">Créez votre accès. Seule la personne qui connaît le code PIN peut ouvrir l\'application.</string>
+    <string name="create_access">Créer mon accès</string>
+    <string name="setup_done">Accès créé. Bienvenue.</string>
+    <string name="lock_title">Application verrouillée</string>
+    <string name="lock_intro">Cette application appartient à %1$s. Entrez le code PIN pour continuer.</string>
+    <string name="unlock">Ouvrir l\'application</string>
+    <string name="settings_saved">Paramètres enregistrés.</string>
+    <string name="settings_storage_note">Vendeurs, emails et discussions sont enregistrés seulement sur ce téléphone.</string>
+
+    <!-- Discussions avec les vendeurs -->
+    <string name="my_discussions">Mes discussions avec les vendeurs</string>
+    <string name="discussions_intro">Messages et notes gardés pour chaque vendeur. Ouvrez la fiche d\'un vendeur pour ajouter une note.</string>
+    <string name="discussions_empty">Aucune discussion enregistrée. Ouvrez la fiche d\'un vendeur et ajoutez une note.</string>
+    <string name="discussion_title">Discussion avec ce vendeur</string>
+    <string name="discussion_empty">Aucune note enregistrée pour ce vendeur.</string>
+    <string name="discussion_channel">Canal</string>
+    <string name="discussion_hint">Note : message envoyé, réponse reçue, prix, rendez-vous…</string>
+    <string name="discussion_save">Enregistrer dans la discussion</string>
+    <string name="discussion_saved">Note ajoutée à la discussion.</string>
+    <string name="discussion_required">Écrivez d\'abord une note.</string>
+    <string name="discussion_clear">Effacer la discussion</string>
+    <string name="discussion_cleared">Discussion effacée.</string>
+    <string name="discussion_count">%1$d note(s) enregistrée(s)</string>
+    <string name="gmail">Gmail</string>
+    <string-array name="discussion_channels">
+        <item>WhatsApp</item>
+        <item>Email</item>
+        <item>Appel</item>
+        <item>Note</item>
+    </string-array>
 </resources>

@@ -140,6 +140,15 @@
                 android:textColor="@color/on_surface_variant" />
         </LinearLayout>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDiscussionsHome"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/my_discussions"
+            app:icon="@drawable/ic_chat" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

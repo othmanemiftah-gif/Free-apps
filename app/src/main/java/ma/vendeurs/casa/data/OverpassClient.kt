@@ -18,7 +18,13 @@ import kotlin.math.sqrt
  */
 object OverpassClient {
 
-    private const val ENDPOINT = "https://overpass-api.de/api/interpreter"
+    /** Plusieurs serveurs publics : si l'un tombe (erreur 502), on essaie le suivant. */
+    private val ENDPOINTS = listOf(
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+        "https://overpass.private.coffee/api/interpreter",
+        "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+    )
     private const val CONNECT_TIMEOUT = 20_000
     private const val READ_TIMEOUT = 45_000
 
@@ -44,15 +50,28 @@ object OverpassClient {
     /** Bloquant : à appeler depuis un thread de fond. */
     fun search(lat: Double, lon: Double, radiusMeters: Int): List<Vendor> {
         val query = buildQuery(lat, lon, radiusMeters)
+        var lastError: SearchException? = null
+        for (endpoint in ENDPOINTS) {
+            try {
+                return searchOn(endpoint, query, lat, lon)
+            } catch (e: SearchException) {
+                lastError = e
+                // On passe au serveur suivant : 502, 503, 504, 429 ou réponse illisible.
+            }
+        }
+        throw lastError ?: SearchException("Le service ne répond pas. Réessayez plus tard.")
+    }
+
+    private fun searchOn(endpoint: String, query: String, lat: Double, lon: Double): List<Vendor> {
         val body = "data=" + URLEncoder.encode(query, "UTF-8")
-        val conn = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+        val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = CONNECT_TIMEOUT
             readTimeout = READ_TIMEOUT
             doOutput = true
             setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "VendeursCasa/1.0 (Android)")
+            setRequestProperty("User-Agent", "VendeursCasa/1.1 (Android)")
         }
 
         try {
@@ -61,7 +80,7 @@ object OverpassClient {
             if (code == 429) {
                 throw SearchException("Le service est très occupé. Attendez une minute, puis réessayez.")
             }
-            if (code == 504 || code == 503) {
+            if (code == 504 || code == 503 || code == 502) {
                 throw SearchException("Le service met trop de temps à répondre. Réduisez le rayon et réessayez.")
             }
             if (code != 200) {

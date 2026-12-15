@@ -7,9 +7,12 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -29,6 +32,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.textfield.TextInputEditText
 import ma.vendeurs.casa.data.Area
 import ma.vendeurs.casa.data.Areas
@@ -42,13 +46,14 @@ import ma.vendeurs.casa.ui.VendorAdapter
 
 class MainActivity : AppCompatActivity() {
 
-    private enum class Screen { HOME, RESULTS, DETAIL, EMAIL, ADD }
+    private enum class Screen { SETUP, LOCK, HOME, RESULTS, DETAIL, EMAIL, ADD, SETTINGS, DISCUSSIONS }
 
     private lateinit var store: Store
     private lateinit var toolbar: MaterialToolbar
     private lateinit var container: FrameLayout
 
-    private var currentScreen = Screen.HOME
+    private var currentScreen = Screen.LOCK
+    private var isUnlocked = false
     private var addOpenedFromResults = false
     private var emailVendor: Vendor? = null
     private var emailOpenedFromDetail = false
@@ -97,6 +102,22 @@ class MainActivity : AppCompatActivity() {
         toolbar = findViewById(R.id.toolbar)
         container = findViewById(R.id.container)
         store = Store(this)
+        currentRadiusKm = store.defaultRadiusKm()
+
+        toolbar.inflateMenu(R.menu.main_menu)
+        toolbar.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_settings -> {
+                    if (isUnlocked) showSettings()
+                    true
+                }
+                R.id.action_lock -> {
+                    if (isUnlocked) showLock()
+                    true
+                }
+                else -> false
+            }
+        }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -104,7 +125,7 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        showHome()
+        if (store.hasPin()) showLock() else showSetup()
     }
 
     // ---------- Navigation ----------
@@ -119,10 +140,17 @@ class MainActivity : AppCompatActivity() {
             toolbar.navigationIcon = null
             toolbar.setNavigationOnClickListener(null)
         }
+        refreshMenu()
+    }
+
+    private fun refreshMenu() {
+        toolbar.menu.findItem(R.id.action_settings)?.isVisible = isUnlocked
+        toolbar.menu.findItem(R.id.action_lock)?.isVisible = isUnlocked
     }
 
     private fun goBack() {
         when (currentScreen) {
+            Screen.SETUP, Screen.LOCK -> finish()
             Screen.DETAIL, Screen.RESULTS -> if (remoteVendors.isNotEmpty() || lastCenter != null) {
                 showResults()
             } else {
@@ -133,7 +161,111 @@ class MainActivity : AppCompatActivity() {
                 if (emailOpenedFromDetail && vendor != null) showDetail(vendor) else showResults()
             }
             Screen.ADD -> if (addOpenedFromResults) showResults() else showHome()
+            Screen.SETTINGS, Screen.DISCUSSIONS -> showHome()
             Screen.HOME -> finish()
+        }
+    }
+
+    // ---------- Accès du propriétaire ----------
+
+    private fun showSetup() {
+        isUnlocked = false
+        showScreen(Screen.SETUP, getString(R.string.app_name), false)
+        container.removeAllViews()
+        val view = layoutInflater.inflate(R.layout.screen_setup, container, false)
+        container.addView(view)
+
+        val inputName = view.findViewById<TextInputEditText>(R.id.inputSetupName)
+        val inputPin = view.findViewById<TextInputEditText>(R.id.inputSetupPin)
+        val inputConfirm = view.findViewById<TextInputEditText>(R.id.inputSetupConfirm)
+
+        view.findViewById<MaterialButton>(R.id.btnCreateAccess).setOnClickListener {
+            val name = inputName.text?.toString()?.trim().orEmpty()
+            val pin = inputPin.text?.toString()?.trim().orEmpty()
+            val confirm = inputConfirm.text?.toString()?.trim().orEmpty()
+            if (!isValidPin(pin)) {
+                toast(getString(R.string.pin_invalid))
+                return@setOnClickListener
+            }
+            if (pin != confirm) {
+                toast(getString(R.string.pin_mismatch))
+                return@setOnClickListener
+            }
+            store.setOwnerName(name.ifBlank { "Miftah" })
+            store.setPin(pin)
+            isUnlocked = true
+            toast(getString(R.string.setup_done))
+            showHome()
+        }
+    }
+
+    private fun showLock() {
+        isUnlocked = false
+        showScreen(Screen.LOCK, getString(R.string.app_name), false)
+        container.removeAllViews()
+        val view = layoutInflater.inflate(R.layout.screen_lock, container, false)
+        container.addView(view)
+
+        val inputPin = view.findViewById<TextInputEditText>(R.id.inputLockPin)
+        view.findViewById<TextView>(R.id.txtLockOwner).text =
+            getString(R.string.lock_intro, store.ownerName())
+
+        view.findViewById<MaterialButton>(R.id.btnUnlock).setOnClickListener {
+            val pin = inputPin.text?.toString()?.trim().orEmpty()
+            if (store.checkPin(pin)) {
+                isUnlocked = true
+                showHome()
+            } else {
+                toast(getString(R.string.wrong_pin))
+                inputPin.setText("")
+            }
+        }
+    }
+
+    private fun isValidPin(pin: String): Boolean = pin.length == 4 && pin.all { it.isDigit() }
+
+    // ---------- Paramètres ----------
+
+    private fun showSettings() {
+        showScreen(Screen.SETTINGS, getString(R.string.settings), true)
+        container.removeAllViews()
+        val view = layoutInflater.inflate(R.layout.screen_settings, container, false)
+        container.addView(view)
+
+        val inputName = view.findViewById<TextInputEditText>(R.id.inputOwnerName)
+        val inputPin = view.findViewById<TextInputEditText>(R.id.inputNewPin)
+        val inputConfirm = view.findViewById<TextInputEditText>(R.id.inputNewPinConfirm)
+        val spinnerRadius = view.findViewById<Spinner>(R.id.spinnerDefaultRadius)
+
+        inputName.setText(store.ownerName())
+
+        val radiusValues = listOf(1, 3, 5, 10)
+        spinnerRadius.adapter = simpleSpinner(radiusValues.map { "$it km" })
+        spinnerRadius.setSelection(radiusValues.indexOf(store.defaultRadiusKm()).coerceAtLeast(0))
+
+        view.findViewById<MaterialButton>(R.id.btnSaveSettings).setOnClickListener {
+            val name = inputName.text?.toString()?.trim().orEmpty()
+            val newPin = inputPin.text?.toString()?.trim().orEmpty()
+            val confirm = inputConfirm.text?.toString()?.trim().orEmpty()
+
+            if (newPin.isNotEmpty()) {
+                if (!isValidPin(newPin)) {
+                    toast(getString(R.string.pin_invalid))
+                    return@setOnClickListener
+                }
+                if (newPin != confirm) {
+                    toast(getString(R.string.pin_mismatch))
+                    return@setOnClickListener
+                }
+                store.setPin(newPin)
+            }
+
+            val radius = radiusValues[spinnerRadius.selectedItemPosition]
+            store.setOwnerName(name.ifBlank { "Miftah" })
+            store.setDefaultRadiusKm(radius)
+            currentRadiusKm = radius
+            toast(getString(R.string.settings_saved))
+            showHome()
         }
     }
 
@@ -153,6 +285,7 @@ class MainActivity : AppCompatActivity() {
         val btnSearch = view.findViewById<MaterialButton>(R.id.btnSearch)
         val btnAdd = view.findViewById<MaterialButton>(R.id.btnAddHome)
         val btnViewCache = view.findViewById<MaterialButton>(R.id.btnViewCache)
+        val btnDiscussions = view.findViewById<MaterialButton>(R.id.btnDiscussionsHome)
         val txtCacheInfo = view.findViewById<TextView>(R.id.txtCacheInfo)
 
         spinnerArea.adapter = simpleSpinner(Areas.list.map { it.name })
@@ -188,6 +321,7 @@ class MainActivity : AppCompatActivity() {
             addOpenedFromResults = false
             showAdd()
         }
+        btnDiscussions.setOnClickListener { showDiscussions() }
 
         val cache = store.loadCache()
         if (cache == null) {
@@ -477,6 +611,28 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<MaterialButton>(R.id.btnEmailDetail).setOnClickListener { showEmail(vendor) }
         view.findViewById<MaterialButton>(R.id.btnMaps).setOnClickListener { openMaps(vendor) }
 
+        // Discussion enregistrée avec ce vendeur
+        val txtDiscussion = view.findViewById<TextView>(R.id.txtDiscussion)
+        renderDiscussion(vendor, txtDiscussion)
+
+        val spinnerChannel = view.findViewById<Spinner>(R.id.spinnerChannel)
+        spinnerChannel.adapter =
+            simpleSpinner(resources.getStringArray(R.array.discussion_channels).toList())
+
+        val inputDiscussion = view.findViewById<TextInputEditText>(R.id.inputDiscussion)
+        view.findViewById<MaterialButton>(R.id.btnSaveDiscussion).setOnClickListener {
+            val text = inputDiscussion.text?.toString()?.trim().orEmpty()
+            if (text.isEmpty()) {
+                toast(getString(R.string.discussion_required))
+                return@setOnClickListener
+            }
+            val channel = spinnerChannel.selectedItem?.toString() ?: "Note"
+            store.addDiscussion(vendor.id, vendor.name, channel, text)
+            inputDiscussion.setText("")
+            renderDiscussion(vendor, txtDiscussion)
+            toast(getString(R.string.discussion_saved))
+        }
+
         val deleteButton = view.findViewById<MaterialButton>(R.id.btnDelete)
         if (vendor.mine) {
             deleteButton.visibility = View.VISIBLE
@@ -485,6 +641,92 @@ class MainActivity : AppCompatActivity() {
                 toast(getString(R.string.deleted))
                 showResults()
             }
+        }
+    }
+
+    private fun renderDiscussion(vendor: Vendor, textView: TextView) {
+        val entries = store.discussions(vendor.id)
+        textView.text = if (entries.isEmpty()) {
+            getString(R.string.discussion_empty)
+        } else {
+            entries.joinToString("\n\n") {
+                Format.date(it.time) + " · " + it.channel + "\n" + it.text
+            }
+        }
+    }
+
+    // ---------- Mes discussions ----------
+
+    private fun showDiscussions() {
+        showScreen(Screen.DISCUSSIONS, getString(R.string.my_discussions), true)
+        container.removeAllViews()
+        val view = layoutInflater.inflate(R.layout.screen_discussions, container, false)
+        container.addView(view)
+
+        val emptyText = view.findViewById<TextView>(R.id.txtDiscussionsEmpty)
+        val list = view.findViewById<LinearLayout>(R.id.discussionContainer)
+        val vendors = store.discussionVendors()
+
+        if (vendors.isEmpty()) {
+            emptyText.visibility = View.VISIBLE
+            return
+        }
+
+        vendors.forEach { (vendorId, vendorName) ->
+            val entries = store.discussions(vendorId)
+            if (entries.isEmpty()) return@forEach
+
+            val card = MaterialCardView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(10) }
+                radius = dp(14).toFloat()
+                strokeWidth = dp(1)
+                setCardElevation(dp(1).toFloat())
+            }
+
+            val inner = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(14), dp(14), dp(14), dp(14))
+            }
+
+            inner.addView(TextView(this).apply {
+                text = vendorName
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(context, R.color.on_surface))
+            })
+
+            inner.addView(TextView(this).apply {
+                text = getString(R.string.discussion_count, entries.size)
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextColor(ContextCompat.getColor(context, R.color.primary))
+            })
+
+            entries.forEach { entry ->
+                inner.addView(TextView(this).apply {
+                    text = Format.date(entry.time) + " · " + entry.channel + "\n" + entry.text
+                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f)
+                    setTextColor(ContextCompat.getColor(context, R.color.on_surface))
+                    setPadding(0, dp(8), 0, 0)
+                })
+            }
+
+            inner.addView(MaterialButton(this).apply {
+                text = getString(R.string.discussion_clear)
+                setTextColor(ContextCompat.getColor(context, R.color.error))
+                backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
+                gravity = Gravity.START
+                setOnClickListener {
+                    store.clearDiscussions(vendorId)
+                    toast(getString(R.string.discussion_cleared))
+                    showDiscussions()
+                }
+            })
+
+            card.addView(inner)
+            list.addView(card)
         }
     }
 
@@ -664,8 +906,15 @@ class MainActivity : AppCompatActivity() {
 
         view.findViewById<MaterialButton>(R.id.btnSendWhatsapp).setOnClickListener {
             val body = inputMessage.text?.toString().orEmpty()
+            saveDiscussionForEmail(current, body)
             openWhatsapp(current, body)
         }
+    }
+
+    /** Garde une trace du message WhatsApp envoyé depuis l'écran email. */
+    private fun saveDiscussionForEmail(vendor: Vendor, body: String) {
+        if (body.isBlank()) return
+        store.addDiscussion(vendor.id, vendor.name, "WhatsApp", body)
     }
 
     private fun sendWithGmail(recipient: String, subject: String, body: String) {
@@ -687,34 +936,43 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // ---------- Google Maps ----------
+
     private fun openMaps(vendor: Vendor) {
-        try {
-            if (vendor.hasPosition) {
-                val uri = Uri.parse(
-                    "geo:${vendor.lat},${vendor.lon}?q=${vendor.lat},${vendor.lon}(" +
-                        Uri.encode(vendor.name) + ")"
-                )
-                startActivity(Intent(Intent.ACTION_VIEW, uri))
-            } else {
-                val query = if (vendor.address.isNotBlank()) vendor.address else vendor.name
-                startActivity(
-                    Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse("https://www.openstreetmap.org/search?query=" + Uri.encode(query))
-                    )
-                )
-            }
-        } catch (e: ActivityNotFoundException) {
-            val url = if (vendor.hasPosition) {
-                "https://www.openstreetmap.org/?mlat=${vendor.lat}&mlon=${vendor.lon}#map=18/${vendor.lat}/${vendor.lon}"
-            } else {
-                "https://www.openstreetmap.org/search?query=" +
-                    Uri.encode(vendor.address.ifBlank { vendor.name })
-            }
-            safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (e: Exception) {
-            toast(getString(R.string.no_app))
+        val query = if (vendor.hasPosition) {
+            "${vendor.lat},${vendor.lon}"
+        } else {
+            vendor.address.ifBlank { vendor.name }
         }
+        val googleMaps = Uri.parse(
+            "https://www.google.com/maps/search/?api=1&query=" + Uri.encode(query)
+        )
+
+        // 1. L'application Google Maps, avec la position exacte.
+        val mapsIntent = Intent(Intent.ACTION_VIEW, googleMaps)
+            .setPackage("com.google.android.apps.maps")
+        if (mapsIntent.resolveActivity(packageManager) != null) {
+            safeStart(mapsIntent)
+            return
+        }
+
+        // 2. Une autre application de cartes (geo:).
+        val geoUri = if (vendor.hasPosition) {
+            Uri.parse(
+                "geo:${vendor.lat},${vendor.lon}?q=${vendor.lat},${vendor.lon}(" +
+                    Uri.encode(vendor.name) + ")"
+            )
+        } else {
+            Uri.parse("geo:0,0?q=" + Uri.encode(query))
+        }
+        val geoIntent = Intent(Intent.ACTION_VIEW, geoUri)
+        if (geoIntent.resolveActivity(packageManager) != null) {
+            safeStart(geoIntent)
+            return
+        }
+
+        // 3. Le navigateur.
+        safeStart(Intent(Intent.ACTION_VIEW, googleMaps))
     }
 
     private fun safeStart(intent: Intent) {
@@ -726,6 +984,9 @@ class MainActivity : AppCompatActivity() {
             toast(getString(R.string.no_app))
         }
     }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()

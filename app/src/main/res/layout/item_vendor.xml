@@ -91,7 +91,7 @@
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:text="@string/whatsapp"
-                app:icon="@drawable/ic_chat" />
+                app:icon="@drawable/ic_whatsapp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEmail"
